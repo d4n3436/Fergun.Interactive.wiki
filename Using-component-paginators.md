@@ -7,6 +7,7 @@ One of the most significant changes from traditional paginators is that componen
 The page factory now has complete control over which components are displayed in the message while still allowing the paginator to loosely own or manage the navigation buttons.
 
 Component paginators were created in response to the growing need for more complex pagination systems, such as nested or 2D pages, or switching between sets of pages using select menus. These systems could not be created with regular paginators without custom classes or hacky workarounds due to fundamental design issues.
+
 Another reason for creating component paginators is that regular paginators aren't compatible with components V2 at all.
 
 Fergun.Interactive provides a default implementation of the component paginator (`ComponentPaginator`, which is created using `ComponentPaginatorBuilder`).
