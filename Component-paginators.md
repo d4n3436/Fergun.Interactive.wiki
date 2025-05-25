@@ -180,3 +180,179 @@ public class WikipediaState
     public string CurrentSectionName { get; set; }
 }
 ```
+
+## Multi-step paginator
+
+Component paginators also allow you to have multi-step selection with pagination and buttons to change the step:
+```c#
+[SlashCommand("travel-selection", "Sends a multi-step paginator and the ability to select items and to go to a previous step.")]
+public async Task TravelSelectionAsync()
+{
+    // The name of these places may be wrong, but they are just used for demonstration purposes
+    var africa = new Dictionary<string, string[]>
+    {
+        ["Egypt"] = ["Cairo", "Alexandria", "Giza", "Luxor", "Aswan", "Sharm El Sheikh"],
+        ["South Africa"] = ["Cape Town", "Johannesburg", "Durban"],
+        ["Nigeria"] = ["Lagos", "Abuja", "Kano", "Ibadan", "Port Harcourt", "Calabar"],
+        ["Kenya"] = ["Nairobi", "Mombasa", "Kisumu", "Nakuru", "Eldoret", "Malindi"],
+        ["Morocco"] = ["Marrakech", "Casablanca", "Fes", "Rabat", "Tangier", "Agadir"],
+        ["Tanzania"] = ["Dar es Salaam", "Arusha", "Zanzibar City", "Dodoma", "Moshi"]
+    };
+
+    var asia = new Dictionary<string, string[]>
+    {
+        ["China"] = ["Beijing", "Shanghai", "Xi'an", "Guangzhou", "Chengdu", "Shenzhen"],
+        ["India"] = ["Delhi", "Mumbai", "Agra", "Jaipur", "Bangalore", "Kolkata"],
+        ["Japan"] = ["Tokyo", "Kyoto", "Osaka", "Hiroshima", "Nara", "Sapporo"],
+        ["South Korea"] = ["Seoul", "Busan", "Incheon", "Jeju", "Gyeongju", "Daegu"],
+        ["Indonesia"] = ["Jakarta", "Bali", "Yogyakarta", "Surabaya", "Bandung", "Lombok"],
+        ["Thailand"] = ["Bangkok", "Chiang Mai", "Phuket", "Pattaya", "Ayutthaya", "Krabi"]
+    };
+
+    var europe = new Dictionary<string, string[]>
+    {
+        ["Germany"] = ["Berlin", "Munich", "Frankfurt", "Hamburg", "Cologne", "Dresden"],
+        ["France"] = ["Paris", "Lyon", "Marseille", "Bordeaux", "Strasbourg"],
+        ["Italy"] = ["Rome", "Venice", "Florence", "Milan", "Naples", "Pisa"],
+        ["Spain"] = ["Madrid", "Barcelona", "Seville", "Valencia", "Granada", "Bilbao"],
+        ["United Kingdom"] = ["London", "Edinburgh", "Manchester", "Liverpool", "Oxford"],
+        ["Netherlands"] = ["Amsterdam", "Rotterdam", "Utrecht", "The Hague"]
+    };
+
+    var northAmerica = new Dictionary<string, string[]>
+    {
+        ["United States"] = ["New York", "Los Angeles", "Las Vegas", "San Francisco", "Chicago", "Miami"],
+        ["Canada"] = ["Toronto", "Vancouver", "Montreal", "Quebec City", "Calgary", "Ottawa"],
+        ["Mexico"] = ["Mexico City", "Cancun", "Guadalajara", "Monterrey", "Tulum", "Playa del Carmen"],
+        ["Cuba"] = ["Havana", "Varadero", "Santiago de Cuba", "Trinidad", "Cienfuegos", "Camagüey"],
+        ["Dominican Republic"] = ["Punta Cana", "Santo Domingo", "Puerto Plata", "La Romana", "Samaná", "Bávaro"],
+        ["Guatemala"] = ["Guatemala City", "Antigua", "Flores", "Panajachel", "Quetzaltenango", "Livingston"]
+    };
+
+    var southAmerica = new Dictionary<string, string[]>
+    {
+        ["Brazil"] = ["Rio de Janeiro", "São Paulo", "Salvador", "Brasilia", "Fortaleza", "Manaus"],
+        ["Argentina"] = ["Buenos Aires", "Mendoza", "Bariloche", "Córdoba", "Ushuaia", "Salta"],
+        ["Colombia"] = ["Bogotá", "Medellín", "Cartagena", "Cali", "Santa Marta", "Barranquilla"],
+        ["Chile"] = ["Santiago", "Valparaíso", "Viña del Mar", "Puerto Varas", "Pucón"],
+        ["Peru"] = ["Lima", "Cusco", "Arequipa", "Trujillo", "Puno"],
+        ["Venezuela"] = ["Caracas", "Mérida", "Maracaibo", "Valencia", "Puerto La Cruz", "Canaima"]
+    };
+
+    var oceania = new Dictionary<string, string[]>
+    {
+        ["New Zealand"] = ["Auckland", "Wellington", "Queenstown", "Christchurch", "Rotorua", "Dunedin"],
+        ["Australia"] = ["Sydney", "Melbourne", "Brisbane", "Perth", "Adelaide", "Cairns"],
+        ["Papua New Guinea"] = ["Port Moresby", "Lae", "Madang", "Mount Hagen", "Kokopo", "Wewak"],
+        ["Fiji"] = ["Suva", "Nadi", "Lautoka", "Savusavu", "Labasa", "Coral Coast"],
+        ["Tonga"] = ["Nuku'alofa", "Vava'u", "Ha'apai"],
+        ["Samoa"] = ["Apia", "Savai'i", "Upolu", "Lalomanu", "Manono"]
+    };
+
+    var continents = new Dictionary<string, Dictionary<string, string[]>>
+    {
+        ["Africa"] = africa,
+        ["Asia"] = asia,
+        ["Europe"] = europe,
+        ["North America"] = northAmerica,
+        ["South America"] = southAmerica,
+        ["Oceania"] = oceania
+    };
+
+    // The state will hold the continents and will help us to choose which items to display and how many pages the paginator should have
+    var state  = new TravelSelectionState(continents);
+
+    var paginator = new ComponentPaginatorBuilder()
+        .WithUsers(Context.User)
+        .WithPageCount(state.TotalPages)
+        .WithUserState(state)
+        .WithPageFactory(GeneratePage)
+        .WithActionOnCancellation(ActionOnStop.DeleteMessage)
+        .WithActionOnTimeout(ActionOnStop.DisableInput)
+        .Build();
+
+    await _interactive.SendPaginatorAsync(paginator, Context.Interaction, TimeSpan.FromMinutes(10));
+
+    IPage GeneratePage(IComponentPaginator p)
+    {
+        var builder = new ComponentBuilder()
+            .WithButton("Back", "travel-selection-back", ButtonStyle.Secondary, disabled: state.Step == TravelSelectionStep.Continent)
+            .AddPreviousButton(p, style: ButtonStyle.Secondary)
+            .AddNextButton(p, style: ButtonStyle.Secondary)
+            .AddStopButton(p);
+
+        string[] items = [];
+        if (state.Step != TravelSelectionStep.End)
+        {
+            items = state.CurrentItems
+                .Chunk(TravelSelectionState.ItemsPerPage) // Split the items into chunks to allow pagination. For example, if there are 6 items, they will be split into 2 chunks of 3 items each
+                .ElementAt(p.CurrentPageIndex);
+
+            var options = items
+                .Select(x => new SelectMenuOptionBuilder(x, x))
+                .ToList();
+
+            builder.WithSelectMenu("travel-selection-next", options, disabled: p.ShouldDisable());
+        }
+
+        string description = state.Step == TravelSelectionStep.End
+            ? $"- Selected continent: {state.SelectedContinent}\n- Selected country: {state.SelectedCountry}\n- Selected place: {state.SelectedPlace}"
+            : $"Select a {state.Step.ToString().ToLowerInvariant()}:\n{string.Concat(items.Select(x => $"- {x}\n"))}";
+
+        string footer = state.Step == TravelSelectionStep.End
+            ? "Note: You can go back to select a different place, country or continent."
+            : $"Page {p.CurrentPageIndex + 1} of {p.PageCount}";
+
+        return new PageBuilder()
+            .WithTitle("Travel Destination Planner")
+            .WithDescription(description)
+            .WithFooter(footer)
+            .WithColor(Color.Blue)
+            .WithComponents(builder.Build())
+            .Build();
+    }
+}
+
+[ComponentInteraction("travel-selection-back", ignoreGroupNames: true)]
+public async Task TravelSelectionBackAsync()
+    => await TravelSelectionChangeStepAsync();
+
+[ComponentInteraction("travel-selection-next", ignoreGroupNames: true)]
+public async Task TravelSelectionNextAsync(string selected)
+    => await TravelSelectionChangeStepAsync(selected);
+
+// Since both the select menu and back button serve similar functions, the logic can be combined into one method
+private async Task TravelSelectionChangeStepAsync(string? selected = null)
+{
+    var interaction = (IComponentInteraction)Context.Interaction;
+    if (!_interactive.TryGetComponentPaginator(interaction.Message, out var paginator) || !paginator.CanInteract(interaction.User))
+    {
+        await DeferAsync();
+        return;
+    }
+
+    var state = paginator.GetUserState<TravelSelectionState>();
+
+    if (selected is null)
+    {
+        state.Step--;
+    }
+    else
+    {
+        if (state.Step == TravelSelectionStep.Continent)
+            state.SelectedContinent = selected;
+        else if (state.Step == TravelSelectionStep.Country)
+            state.SelectedCountry = selected;
+        else if (state.Step == TravelSelectionStep.Place)
+            state.SelectedPlace = selected;
+
+        state.Step++;
+    }
+
+    paginator.PageCount = state.TotalPages;
+    paginator.SetPage(0);
+
+    await paginator.RenderPageAsync(interaction);
+}
+
+```
