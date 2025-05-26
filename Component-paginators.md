@@ -35,22 +35,23 @@ public async Task SendPaginatorAsync()
         .WithPageCount(10) // Now takes a page count instead of max. page index
         .Build();
 
-await _interactive.SendPaginatorAsync(paginator, Context.Interaction, TimeSpan.FromMinutes(10));
+    await _interactive.SendPaginatorAsync(paginator, Context.Interaction, TimeSpan.FromMinutes(10));
 
-// The factory method now takes the built paginator as an argument
-// You can use the CurrentPageIndex property to retrieve the page index
-IPage GeneratePage(IComponentPaginator p) 
-{
-    var components = new ComponentBuilder()
-        .AddPaginatorButtons(p) // Extension method that adds the standard navigation buttons, mimicking the behavior from regular paginators
-        .Build();
+    // The factory method now takes the built paginator as an argument
+    // You can use the CurrentPageIndex property to retrieve the page index
+    IPage GeneratePage(IComponentPaginator p) 
+    {
+        var components = new ComponentBuilder()
+            .AddPaginatorButtons(p) // Extension method that adds the standard navigation buttons, mimicking the behavior from regular paginators
+            .Build();
 
-    return new PageBuilder()
-        .WithDescription($"This is page {p.CurrentPageIndex + 1}.")
-        .WithColor(Color.Blue)
-        .WithPaginatorFooter(p) // Adds the standard paginator footer through an extension method
-        .WithComponents(components)
-        .Build();
+        return new PageBuilder()
+            .WithDescription($"This is page {p.CurrentPageIndex + 1}.")
+            .WithColor(Color.Blue)
+            .WithPaginatorFooter(p) // Adds the standard paginator footer through an extension method
+            .WithComponents(components)
+            .Build();
+    }
 }
 ```
 
