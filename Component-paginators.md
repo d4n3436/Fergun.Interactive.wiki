@@ -6,7 +6,7 @@ They exclusively use interactions and components for navigation and have native 
 One of the most significant changes from traditional paginators is that components are now fully decoupled from the paginator.
 The page factory now has complete control over which components are displayed in the message while still allowing the paginator to loosely own or manage the navigation buttons.
 
-Component paginators were created in response to the growing need for more complex pagination systems, such as nested or 2D pages, or switching between sets of pages using select menus. These systems could not be created with regular paginators without custom classes or hacky workarounds due to fundamental design issues.
+Component paginators were developed in response to the increasing demand for more sophisticated pagination systems, including nested or 2D pages and the ability to switch between sets of pages using select menus. It was impossible to create these systems with regular paginators without custom classes or hacky workarounds due to fundamental design issues in the original paginator.
 
 Another reason for creating component paginators is that regular paginators aren't compatible with components V2 at all.
 
@@ -14,15 +14,26 @@ Fergun.Interactive provides a default implementation of the component paginator 
 
 ## Usage
 
-> [!IMPORTANT]
-> Using component paginators require extension methods found on the `Fergun.Interactive.Extensions` namespace (should be added automatically if you use an IDE).
+### Ignoring interactions meant for paginators
+
+In your interaction handlers, make sure to ignore interactions meant for paginators by adding `InteractiveService.IsManaged`:
+```c#
+private async Task HandleInteractionAsync(SocketInteraction interaction)
+{
+    if (_interactive.IsManaged(interaction))
+        return;
+
+    var context = new SocketInteractionContext(_client, interaction);
+    await _commands.ExecuteCommandAsync(context, _services);
+}
+
+```
 
 ### Simple paginator
 
 Here's an example of a component paginator that displays a simple embed, explaining (in comments) the differences from regular paginators:
 ```c#
 using Fergun.Interactive;
-using Fergun.Interactive.Extensions;
 using Fergun.Interactive.Pagination;
 
 [SlashCommand("send", "Sends a simple paginator.")]
@@ -67,6 +78,9 @@ Along with the ability to render a page through `IComponentPaginator.RenderAsync
 
 The following example command demonstrates these new features:
 ```c#
+using Fergun.Interactive;
+using Fergun.Interactive.Pagination;
+
 [SlashCommand("wikipedia", "Sends a paginator that allows switching over a set of pages.")]
 public async Task WikipediaAsync()
 {
@@ -152,7 +166,7 @@ public async Task SelectSectionAsync(string sectionName)
 {
     var interaction = (IComponentInteraction)Context.Interaction;
 
-    // RenderPageAsync bypasses the user check, so we need to call CanInteract here
+    // RenderPageAsync bypasses the user check, so we need to call CanInteract here.
     if (!_interactive.TryGetComponentPaginator(interaction.Message, out var paginator) || !paginator.CanInteract(interaction.User))
     {
         await DeferAsync();
@@ -186,6 +200,9 @@ public class WikipediaState
 
 Component paginators also allow you to have multi-step selection with pagination and buttons to change the step:
 ```c#
+using Fergun.Interactive;
+using Fergun.Interactive.Pagination;
+
 [SlashCommand("travel-selection", "Sends a multi-step paginator and the ability to select items and to go to a previous step.")]
 public async Task TravelSelectionAsync()
 {
@@ -357,3 +374,12 @@ private async Task TravelSelectionChangeStepAsync(string? selected = null)
 }
 
 ```
+
+## Other changes from the original paginator
+- Component paginators now bypass the single-page check on `InteractiveConfig`, meaning they will always be processed
+- Component paginators now allow full control of the jump modal that will be displayed (via `JumpModalFactory`)
+- Valid integer inputs from jump modal interactions will be auto-clamped to the range of valid pages, and interactions with invalid inputs will be deferred
+- Now it's possible to force a page render by setting `ActionOnStop.ModifyMessage` on `ActionOnCancellation` or `ActionOnTimeout`, provided there are no canceled or timed-out pages
+- Due to the aforementioned feature, now `ComponentPaginatorBuilder.ActionOnCancellation` and `ComponentPaginatorBuilder.ActionOnTimeout` will default to `ActionOnStop.None`. The extension methods that set the cancel and timeout page will automatically set `ActionOnStop.ModifyMessage` to those properties
+- All the page rendering and management methods now reside inside `ComponentPaginator`
+- `RestrictedPageFactory` now takes the current paginator as argument instead of a read-only collection of users
