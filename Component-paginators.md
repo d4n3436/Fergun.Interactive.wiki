@@ -139,22 +139,25 @@ public async Task WikipediaAsync()
         var options = state.Sections.Keys
             .Select(x => new SelectMenuOptionBuilder(x, x, isDefault: x == state.CurrentSectionName))
             .ToList();
-    
-        var components = new ComponentBuilder()
-            .WithSelectMenu("paginator-select-section", options, disabled: p.ShouldDisable()) // Interactions targeting this select menu will be handled on SelectSectionAsync
-            .AddPreviousButton(p, style: ButtonStyle.Secondary) // Add navigation buttons managed by the paginator
-            .AddNextButton(p, style: ButtonStyle.Secondary)
-            .AddStopButton(p)
-            .Build();
 
         var section = state.Sections[state.CurrentSectionName];
+    
+        var components = new ComponentBuilderV2()
+            .WithContainer(new ContainerBuilder()
+                .WithTextDisplay($"## Just-in-time compilation\n{section[p.CurrentPageIndex]}")
+                .WithActionRow(new ActionRowBuilder() // Interactions targeting this select menu will be handled on SelectSectionAsync
+                    .WithSelectMenu("paginator-select-section", options, disabled: p.ShouldDisable()))
+                .WithActionRow(new ActionRowBuilder()
+                    .AddPreviousButton(p, style: ButtonStyle.Secondary) // Add navigation buttons managed by the paginator
+                    .AddNextButton(p, style: ButtonStyle.Secondary)
+                    .AddStopButton(p))
+                .WithSeparator()
+                .WithTextDisplay($"Info by Wikipedia | Page {p.CurrentPageIndex + 1} of {p.PageCount}")
+                .WithAccentColor(Color.Blue))
+            .Build();
 
         return new PageBuilder()
-            .WithTitle("Just-in-time compilation")
-            .WithDescription(section[p.CurrentPageIndex])
-            .WithFooter($"Info by Wikipedia | Page {p.CurrentPageIndex + 1} of {p.PageCount}")
-            .WithColor(Color.Blue)
-            .WithComponents(components)
+            .WithComponents(components) // Using components V2 requires not setting the page text, stickers, or any embed property
             .Build();
     }
 }
