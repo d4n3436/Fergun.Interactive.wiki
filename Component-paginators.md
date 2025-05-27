@@ -39,7 +39,7 @@ using Fergun.Interactive.Pagination;
 [SlashCommand("send", "Sends a simple paginator.")]
 public async Task SendPaginatorAsync()
 {
-    // The builder methods are now extension methods, residing on the Fergun.Interactive.Extensions namespace
+    // The builder methods are now extension methods, residing on the Fergun.Interactive.Pagination namespace
     var paginator = new ComponentPaginatorBuilder()
         .AddUser(Context.User) 
         .WithPageFactory(GeneratePage)
