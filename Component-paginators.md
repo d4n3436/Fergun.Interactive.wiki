@@ -376,6 +376,37 @@ private async Task TravelSelectionChangeStepAsync(string? selected = null)
     await paginator.RenderPageAsync(interaction);
 }
 
+public class TravelSelectionState
+{
+    public const int ItemsPerPage = 3;
+
+    public TravelSelectionState(Dictionary<string, Dictionary<string, string[]>> continents)
+    {
+        Continents = continents;
+    }
+
+    public IReadOnlyCollection<string> CurrentItems => Step switch
+    {
+        TravelSelectionStep.Continent => Continents.Keys,
+        TravelSelectionStep.Country => Continents[SelectedContinent!].Keys,
+        TravelSelectionStep.Place => Continents[SelectedContinent!][SelectedCountry!],
+        _ => []
+    };
+
+    public int TotalPages => Step == TravelSelectionStep.End ? 1 : (int)Math.Ceiling((double)CurrentItems.Count / ItemsPerPage);
+
+    public Dictionary<string, Dictionary<string, string[]>> Continents { get; }
+    
+    public TravelSelectionStep Step { get; set; } = TravelSelectionStep.Continent;
+    
+    public string? SelectedContinent { get; set; }
+    
+    public string? SelectedCountry { get; set; }
+    
+    public string? SelectedPlace { get; set; }
+}
+
+
 public enum TravelSelectionStep
 {
     Continent,
