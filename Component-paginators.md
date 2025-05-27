@@ -376,6 +376,13 @@ private async Task TravelSelectionChangeStepAsync(string? selected = null)
     await paginator.RenderPageAsync(interaction);
 }
 
+public enum TravelSelectionStep
+{
+    Continent,
+    Country,
+    Place,
+    End
+}
 ```
 
 ## Other changes from the original paginator
