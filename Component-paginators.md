@@ -70,7 +70,7 @@ Component paginators require more manual handling, but that makes them much more
 
 They always use a page factory too, by design.
 
-## Handling component interactions and storing state
+### Handling component interactions and storing state
 
 Component paginators now allow you to store arbitrary state. This is useful for storing data that needs to be retrieved elsewhere, such as component interaction commands.
 
@@ -199,7 +199,7 @@ public class WikipediaState
 }
 ```
 
-## Multi-step paginator
+### Multi-step paginator
 
 Component paginators also allow you to have multi-step selection with pagination and buttons to change the step:
 ```c#
